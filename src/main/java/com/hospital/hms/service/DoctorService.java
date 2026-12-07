@@ -15,5 +15,9 @@ public interface DoctorService {
 
     DoctorDTO updateDoctor(Long id, DoctorDTO doctorDTO);
 
+    DoctorDTO approveDoctor(Long id);
+
+    DoctorDTO rejectDoctor(Long id);
+
     void deleteDoctor(Long id);
 }

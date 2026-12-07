@@ -33,6 +33,10 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public AppointmentDTO bookAppointment(AppointmentDTO dto) {
+        if (dto.getAppointmentDate() == null || dto.getAppointmentDate().isBefore(LocalDate.now())) {
+            throw new ResourceAlreadyExistsException("Appointment date cannot be in the past. Please select today or a future date.");
+        }
+
         Patient patient = patientRepository.findById(dto.getPatientId())
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found with id: " + dto.getPatientId()));
 
@@ -119,6 +123,10 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public AppointmentDTO updateAppointment(Long id, AppointmentDTO dto) {
+        if (dto.getAppointmentDate() == null || dto.getAppointmentDate().isBefore(LocalDate.now())) {
+            throw new ResourceAlreadyExistsException("Appointment date cannot be in the past. Please select today or a future date.");
+        }
+
         Appointment appointment = appointmentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found with id: " + id));
 

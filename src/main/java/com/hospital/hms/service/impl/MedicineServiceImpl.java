@@ -8,6 +8,7 @@ import com.hospital.hms.repository.MedicineRepository;
 import com.hospital.hms.service.MedicineService;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -22,6 +23,10 @@ public class MedicineServiceImpl implements MedicineService {
 
     @Override
     public MedicineDTO addMedicine(MedicineDTO dto) {
+        if (dto.getExpiryDate() != null && dto.getExpiryDate().isBefore(LocalDate.now())) {
+            throw new ResourceAlreadyExistsException("Expiry date cannot be in the past. Please enter a valid future expiry date.");
+        }
+
         if (medicineRepository.existsByName(dto.getName())) {
             throw new ResourceAlreadyExistsException("Medicine with name '" + dto.getName() + "' already exists");
         }
@@ -56,6 +61,10 @@ public class MedicineServiceImpl implements MedicineService {
 
     @Override
     public MedicineDTO updateMedicine(Long id, MedicineDTO dto) {
+        if (dto.getExpiryDate() != null && dto.getExpiryDate().isBefore(LocalDate.now())) {
+            throw new ResourceAlreadyExistsException("Expiry date cannot be in the past. Please enter a valid future expiry date.");
+        }
+
         Medicine medicine = medicineRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Medicine not found with id: " + id));
 

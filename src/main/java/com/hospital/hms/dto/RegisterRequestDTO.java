@@ -24,15 +24,26 @@ public class RegisterRequestDTO {
     @NotBlank(message = "Role is required (ADMIN, DOCTOR, RECEPTIONIST)")
     private String role;
 
+    private String specialization;
+    private String qualifications;
+    private String experience;
+    private String phone;
+    private Long departmentId;
+
     public RegisterRequestDTO() {
     }
 
-    public RegisterRequestDTO(String username, String password, String fullName, String email, String role) {
+    public RegisterRequestDTO(String username, String password, String fullName, String email, String role, String specialization, String qualifications, String experience, String phone, Long departmentId) {
         this.username = username;
         this.password = password;
         this.fullName = fullName;
         this.email = email;
         this.role = role;
+        this.specialization = specialization;
+        this.qualifications = qualifications;
+        this.experience = experience;
+        this.phone = phone;
+        this.departmentId = departmentId;
     }
 
     public String getUsername() {
@@ -73,5 +84,45 @@ public class RegisterRequestDTO {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public String getSpecialization() {
+        return specialization;
+    }
+
+    public void setSpecialization(String specialization) {
+        this.specialization = specialization;
+    }
+
+    public String getQualifications() {
+        return qualifications;
+    }
+
+    public void setQualifications(String qualifications) {
+        this.qualifications = qualifications;
+    }
+
+    public String getExperience() {
+        return experience;
+    }
+
+    public void setExperience(String experience) {
+        this.experience = experience;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public Long getDepartmentId() {
+        return departmentId;
+    }
+
+    public void setDepartmentId(Long departmentId) {
+        this.departmentId = departmentId;
     }
 }

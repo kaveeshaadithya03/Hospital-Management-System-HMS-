@@ -19,6 +19,8 @@ export default function AppointmentsPage() {
     reason: ''
   });
 
+  const todayStr = new Date().toISOString().split('T')[0];
+
   useEffect(() => {
     fetchData();
   }, []);
@@ -32,7 +34,9 @@ export default function AppointmentsPage() {
       ]);
       setAppointments(appRes.data);
       setPatients(patRes.data);
-      setDoctors(docRes.data);
+      // Filter for approved doctors only
+      const approvedDocs = docRes.data.filter((d) => d.approved);
+      setDoctors(approvedDocs);
     } catch (err) {
       setError('Failed to fetch appointments data.');
     } finally {
@@ -46,7 +50,7 @@ export default function AppointmentsPage() {
     setFormData({
       patientId: patients.length > 0 ? patients[0].id : '',
       doctorId: doctors.length > 0 ? doctors[0].id : '',
-      appointmentDate: new Date().toISOString().split('T')[0],
+      appointmentDate: todayStr,
       appointmentTime: '09:00:00',
       reason: ''
     });
@@ -200,7 +204,7 @@ export default function AppointmentsPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Select Doctor *</label>
+                <label className="form-label">Select Doctor (Approved Doctors) *</label>
                 <select
                   className="select"
                   value={formData.doctorId}
@@ -220,6 +224,7 @@ export default function AppointmentsPage() {
                   <input
                     type="date"
                     className="input"
+                    min={todayStr}
                     value={formData.appointmentDate}
                     onChange={(e) => setFormData({ ...formData, appointmentDate: e.target.value })}
                     required
