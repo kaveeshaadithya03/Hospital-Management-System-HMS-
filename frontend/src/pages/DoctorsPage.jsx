@@ -1,7 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import API from '../services/api';
+import { AuthContext } from '../context/AuthContext';
 
 export default function DoctorsPage() {
+  const { user } = useContext(AuthContext);
+  const isAdmin = user?.role?.toUpperCase() === 'ADMIN';
+
   const [doctors, setDoctors] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -13,6 +17,8 @@ export default function DoctorsPage() {
   const [formData, setFormData] = useState({
     fullName: '',
     specialization: '',
+    qualifications: 'MBBS, MD',
+    experience: '3 Years',
     phone: '',
     email: '',
     departmentId: ''
@@ -45,6 +51,8 @@ export default function DoctorsPage() {
       setFormData({
         fullName: doctor.fullName,
         specialization: doctor.specialization,
+        qualifications: doctor.qualifications || 'MBBS',
+        experience: doctor.experience || '1 Year',
         phone: doctor.phone,
         email: doctor.email || '',
         departmentId: doctor.departmentId
@@ -54,6 +62,8 @@ export default function DoctorsPage() {
       setFormData({
         fullName: '',
         specialization: '',
+        qualifications: 'MBBS, MD',
+        experience: '3 Years',
         phone: '',
         email: '',
         departmentId: departments.length > 0 ? departments[0].id : ''
@@ -78,7 +88,7 @@ export default function DoctorsPage() {
         setSuccess('Doctor details updated successfully!');
       } else {
         await API.post('/doctors', formData);
-        setSuccess('Doctor registered successfully!');
+        setSuccess('Doctor registration request created with Pending status!');
       }
       handleCloseModal();
       fetchData();
@@ -87,8 +97,33 @@ export default function DoctorsPage() {
     }
   };
 
+  const handleApprove = async (id) => {
+    setError('');
+    setSuccess('');
+    try {
+      await API.patch(`/doctors/${id}/approve`);
+      setSuccess('Doctor account Approved! Access granted for system login.');
+      fetchData();
+    } catch (err) {
+      setError('Failed to approve doctor account.');
+    }
+  };
+
+  const handleReject = async (id) => {
+    if (!window.confirm('Are you sure you want to REJECT this doctor registration request?')) return;
+    setError('');
+    setSuccess('');
+    try {
+      await API.patch(`/doctors/${id}/reject`);
+      setSuccess('Doctor registration request Rejected.');
+      fetchData();
+    } catch (err) {
+      setError('Failed to reject doctor account.');
+    }
+  };
+
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to remove this doctor?')) return;
+    if (!window.confirm('Are you sure you want to remove this doctor record?')) return;
     setError('');
     setSuccess('');
     try {
@@ -100,12 +135,20 @@ export default function DoctorsPage() {
     }
   };
 
+  const getStatusBadge = (status) => {
+    const s = status?.toUpperCase() || 'PENDING';
+    if (s === 'APPROVED') return <span className="badge badge-completed">APPROVED</span>;
+    if (s === 'PENDING') return <span className="badge badge-scheduled">PENDING</span>;
+    if (s === 'REJECTED') return <span className="badge badge-cancelled">REJECTED</span>;
+    return <span className="badge">{s}</span>;
+  };
+
   return (
     <div className="page-container">
       <div className="page-header">
         <h1 className="page-title">Doctor Management</h1>
         <button className="btn btn-primary" onClick={() => handleOpenModal()}>
-          + Add Doctor
+          + Add Doctor Request
         </button>
       </div>
 
@@ -118,41 +161,80 @@ export default function DoctorsPage() {
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Doctor Name</th>
+                <th>Full Name</th>
+                <th>Email Address</th>
+                <th>Contact Number</th>
                 <th>Specialization</th>
+                <th>Qualifications</th>
+                <th>Experience</th>
                 <th>Department</th>
-                <th>Phone</th>
-                <th>Email</th>
+                <th>Registration Date</th>
+                <th>Status</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="7" style={{ textAlign: 'center' }}>Loading doctors...</td>
+                  <td colSpan="11" style={{ textAlign: 'center' }}>Loading doctors...</td>
                 </tr>
               ) : doctors.length > 0 ? (
                 doctors.map((doc) => (
                   <tr key={doc.id}>
                     <td>#{doc.id}</td>
                     <td style={{ fontWeight: 600 }}>{doc.fullName}</td>
-                    <td>{doc.specialization}</td>
-                    <td><span className="user-badge">{doc.departmentName || '—'}</span></td>
-                    <td>{doc.phone}</td>
                     <td>{doc.email || '—'}</td>
+                    <td>{doc.phone}</td>
+                    <td>{doc.specialization}</td>
+                    <td>{doc.qualifications || 'MBBS'}</td>
+                    <td>{doc.experience || '1 Year'}</td>
+                    <td><span className="user-badge">{doc.departmentName || '—'}</span></td>
+                    <td>{doc.registrationDate || '—'}</td>
+                    <td>{getStatusBadge(doc.status)}</td>
                     <td style={{ textAlign: 'right' }}>
-                      <button className="btn btn-secondary btn-sm" onClick={() => handleOpenModal(doc)} style={{ marginRight: '8px' }}>
-                        Edit
-                      </button>
-                      <button className="btn btn-danger btn-sm" onClick={() => handleDelete(doc.id)}>
-                        Delete
-                      </button>
+                      {isAdmin && doc.status === 'PENDING' && (
+                        <>
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleApprove(doc.id)}
+                            style={{ marginRight: '6px', backgroundColor: '#dcfce7', color: '#166534' }}
+                          >
+                            Approve ✓
+                          </button>
+                          <button
+                            className="btn btn-danger btn-sm"
+                            onClick={() => handleReject(doc.id)}
+                            style={{ marginRight: '6px' }}
+                          >
+                            Reject ✕
+                          </button>
+                        </>
+                      )}
+                      {isAdmin && doc.status === 'REJECTED' && (
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => handleApprove(doc.id)}
+                          style={{ marginRight: '6px', backgroundColor: '#dcfce7', color: '#166534' }}
+                        >
+                          Approve ✓
+                        </button>
+                      )}
+                      {isAdmin && (
+                        <>
+                          <button className="btn btn-secondary btn-sm" onClick={() => handleOpenModal(doc)} style={{ marginRight: '6px' }}>
+                            Edit
+                          </button>
+                          <button className="btn btn-danger btn-sm" onClick={() => handleDelete(doc.id)}>
+                            Delete
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="7" style={{ textAlign: 'center', color: '#64748b' }}>
+                  <td colSpan="11" style={{ textAlign: 'center', color: '#64748b' }}>
                     No doctors registered yet.
                   </td>
                 </tr>
@@ -166,7 +248,7 @@ export default function DoctorsPage() {
         <div className="modal-overlay">
           <div className="modal-content">
             <div className="modal-header">
-              <h3>{editingId ? 'Edit Doctor' : 'Add Doctor'}</h3>
+              <h3>{editingId ? 'Edit Doctor Details' : 'Add Doctor Registration Request'}</h3>
               <button onClick={handleCloseModal} style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
             </div>
             <form onSubmit={handleSubmit}>
@@ -181,58 +263,87 @@ export default function DoctorsPage() {
                 />
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Specialization *</label>
-                <input
-                  type="text"
-                  className="input"
-                  value={formData.specialization}
-                  onChange={(e) => setFormData({ ...formData, specialization: e.target.value })}
-                  placeholder="e.g. Cardiologist"
-                  required
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="form-group">
+                  <label className="form-label">Specialization *</label>
+                  <input
+                    type="text"
+                    className="input"
+                    value={formData.specialization}
+                    onChange={(e) => setFormData({ ...formData, specialization: e.target.value })}
+                    placeholder="e.g. Cardiologist"
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Department *</label>
+                  <select
+                    className="select"
+                    value={formData.departmentId}
+                    onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
+                    required
+                  >
+                    <option value="">Select Department</option>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.id}>{d.name}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Department *</label>
-                <select
-                  className="select"
-                  value={formData.departmentId}
-                  onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
-                  required
-                >
-                  <option value="">Select Department</option>
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.id}>{d.name}</option>
-                  ))}
-                </select>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="form-group">
+                  <label className="form-label">Qualifications</label>
+                  <input
+                    type="text"
+                    className="input"
+                    value={formData.qualifications}
+                    onChange={(e) => setFormData({ ...formData, qualifications: e.target.value })}
+                    placeholder="MBBS, MD"
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Experience</label>
+                  <input
+                    type="text"
+                    className="input"
+                    value={formData.experience}
+                    onChange={(e) => setFormData({ ...formData, experience: e.target.value })}
+                    placeholder="e.g. 5 Years"
+                  />
+                </div>
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Phone Number * (10 digits)</label>
-                <input
-                  type="text"
-                  className="input"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  placeholder="0771234567"
-                  required
-                />
-              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="form-group">
+                  <label className="form-label">Contact Number * (10 digits)</label>
+                  <input
+                    type="text"
+                    className="input"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    placeholder="0771234567"
+                    required
+                  />
+                </div>
 
-              <div className="form-group">
-                <label className="form-label">Email Address</label>
-                <input
-                  type="email"
-                  className="input"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                />
+                <div className="form-group">
+                  <label className="form-label">Email Address *</label>
+                  <input
+                    type="email"
+                    className="input"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    required
+                  />
+                </div>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '20px' }}>
                 <button type="button" className="btn btn-secondary" onClick={handleCloseModal}>Cancel</button>
-                <button type="submit" className="btn btn-primary">{editingId ? 'Update' : 'Save'}</button>
+                <button type="submit" className="btn btn-primary">{editingId ? 'Update' : 'Submit Request'}</button>
               </div>
             </form>
           </div>

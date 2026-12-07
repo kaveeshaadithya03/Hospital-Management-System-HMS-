@@ -18,6 +18,8 @@ export default function PharmacyPage() {
     expiryDate: ''
   });
 
+  const todayStr = new Date().toISOString().split('T')[0];
+
   useEffect(() => {
     fetchMedicines();
   }, []);
@@ -273,6 +275,7 @@ export default function PharmacyPage() {
                 <input
                   type="date"
                   className="input"
+                  min={todayStr}
                   value={formData.expiryDate}
                   onChange={(e) => setFormData({ ...formData, expiryDate: e.target.value })}
                 />

@@ -25,15 +25,23 @@ public class User {
     @Column(name = "role", nullable = false)
     private String role; // ADMIN, DOCTOR, RECEPTIONIST
 
+    @Column(name = "status", nullable = false)
+    private String status = "APPROVED"; // PENDING, APPROVED, REJECTED
+
+    @Column(name = "approved")
+    private Boolean approved = true;
+
     public User() {
     }
 
-    public User(String username, String password, String fullName, String email, String role) {
+    public User(String username, String password, String fullName, String email, String role, String status) {
         this.username = username;
         this.password = password;
         this.fullName = fullName;
         this.email = email;
         this.role = role;
+        this.status = status;
+        this.approved = "APPROVED".equalsIgnoreCase(status);
     }
 
     public Long getId() {
@@ -82,5 +90,27 @@ public class User {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+        this.approved = "APPROVED".equalsIgnoreCase(status);
+    }
+
+    public boolean isApproved() {
+        return "APPROVED".equalsIgnoreCase(status);
+    }
+
+    public void setApproved(Boolean approved) {
+        this.approved = approved;
+        if (Boolean.TRUE.equals(approved)) {
+            this.status = "APPROVED";
+        } else if (Boolean.FALSE.equals(approved)) {
+            this.status = "PENDING";
+        }
     }
 }
